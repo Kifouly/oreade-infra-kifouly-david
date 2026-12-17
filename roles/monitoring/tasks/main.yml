@@ -1,0 +1,54 @@
+- name: Telecharger le paquet du depot Zabbix 7.0 LTS
+  ansible.builtin.get_url:
+    url: "{{ zabbix_release_url }}"
+    dest: /root/zabbix-release-7.0.deb
+    mode: "0644"
+
+- name: Installer le depot Zabbix 7.0 LTS
+  ansible.builtin.apt:
+    deb: /root/zabbix-release-7.0.deb
+    state: present
+  register: zabbix_repo
+
+- name: Rafraichir le cache apt apres ajout du depot
+  ansible.builtin.apt:
+    update_cache: true
+  when: zabbix_repo is changed
+
+- name: Installer l'agent Zabbix 2
+  ansible.builtin.apt:
+    name: zabbix-agent2
+    state: present
+
+- name: Autoriser l'agent a lire l'etat du cluster (groupe haclient)
+  ansible.builtin.user:
+    name: zabbix
+    groups: haclient
+    append: true
+  notify: Redemarrer l'agent Zabbix
+
+- name: Declarer le serveur Zabbix et le nom d'hote de l'agent
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix_agent2.conf
+    regexp: "^{{ item.key }}="
+    line: "{{ item.key }}={{ item.value }}"
+  loop:
+    - { key: Server, value: "{{ zabbix_server_ip }}" }
+    - { key: ServerActive, value: "{{ zabbix_server_ip }}" }
+    - { key: Hostname, value: "{{ inventory_hostname }}" }
+  notify: Redemarrer l'agent Zabbix
+
+- name: Deposer les sondes du cluster (UserParameter)
+  ansible.builtin.template:
+    src: oreade-cluster.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.d/oreade-cluster.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redemarrer l'agent Zabbix
+
+- name: Agent actif et lance au demarrage (contrairement a nginx, il doit tourner partout)
+  ansible.builtin.systemd:
+    name: zabbix-agent2
+    enabled: true
+    state: started
