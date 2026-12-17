@@ -1,0 +1,93 @@
+### Lot 1.1 - dépôt Zabbix 7.0 LTS pour Ubuntu 26.04 (dav-virtualbox - 2026-12-17 11:13:49)
+# . /etc/os-release; wget -q -O /root/zabbix-release-7.0.deb "https://repo.zabbix.com/zabbix/7.0/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_7.0+ubuntu${VERSION_ID}_all.deb" && dpkg -i /root/zabbix-release-7.0.deb | tail -n 2
+Dépaquetage de zabbix-release (1:7.0-5+ubuntu26.04) ...
+Paramétrage de zabbix-release (1:7.0-5+ubuntu26.04) ...
+# apt-get -q update 2>&1 | grep -i zabbix
+Réception de : 18 https://repo.zabbix.com/zabbix-tools/debian-ubuntu resolute InRelease [2 482 B]
+Réception de : 19 https://repo.zabbix.com/zabbix/7.0/ubuntu resolute InRelease [3 209 B]
+Réception de : 20 https://repo.zabbix.com/zabbix-tools/debian-ubuntu resolute/main Sources [1 786 B]
+Réception de : 21 https://repo.zabbix.com/zabbix-tools/debian-ubuntu resolute/main all Packages [1 082 B]
+Réception de : 22 https://repo.zabbix.com/zabbix/7.0/ubuntu resolute/main Sources [11,9 kB]
+Réception de : 23 https://repo.zabbix.com/zabbix/7.0/ubuntu resolute/main all Packages [5 173 B]
+Réception de : 24 https://repo.zabbix.com/zabbix/7.0/ubuntu resolute/main amd64 Packages [23,6 kB]
+# apt-cache policy zabbix-server-mysql | head -n 4
+zabbix-server-mysql:
+  Installé : (aucun)
+  Candidat : 1:7.0.32-2+ubuntu26.04
+ Table de version :
+### Lot 1.1 - paquets serveur, frontend, agent, MariaDB (dav-virtualbox - 2026-12-17 11:14:33)
+# DEBIAN_FRONTEND=noninteractive apt-get -y -q install mariadb-server zabbix-server-mysql zabbix-frontend-php zabbix-nginx-conf zabbix-sql-scripts zabbix-agent2 zabbix-get zip 2>&1 | tail -n 3
+Traitement des actions différées (« triggers ») pour mariadb-server (1:11.8.6-5ubuntu0.1) ...
+Traitement des actions différées (« triggers ») pour php8.5-cli (8.5.4-0ubuntu1.8) ...
+Traitement des actions différées (« triggers ») pour php8.5-fpm (8.5.4-0ubuntu1.8) ...
+# dpkg -l | grep -E "^ii +(zabbix|mariadb-server )" | awk "{print \$2, \$3}"
+mariadb-server 1:11.8.6-5ubuntu0.1
+zabbix-agent2 1:7.0.32-2+ubuntu26.04
+zabbix-frontend-php 1:7.0.32-2+ubuntu26.04
+zabbix-get 1:7.0.32-2+ubuntu26.04
+zabbix-nginx-conf 1:7.0.32-2+ubuntu26.04
+zabbix-release 1:7.0-5+ubuntu26.04
+zabbix-server-mysql 1:7.0.32-2+ubuntu26.04
+zabbix-sql-scripts 1:7.0.32-2+ubuntu26.04
+### Lot 1.2 - base MariaDB et schéma Zabbix (dav-virtualbox - 2026-12-17 11:17:42)
+# systemctl enable --now mariadb; mariadb --version
+Synchronizing state of mariadb.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable mariadb
+mariadb from 11.8.6-MariaDB, client 15.2 for debian-linux-gnu (x86_64) using  EditLine wrapper
+# echo "base zabbix + compte zabbix@localhost créés (mot de passe aléatoire dans /root/zabbix-db.txt, droits 600)"
+base zabbix + compte zabbix@localhost créés (mot de passe aléatoire dans /root/zabbix-db.txt, droits 600)
+# zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mariadb --default-character-set=utf8mb4 zabbix && echo "schéma importé"
+schéma importé
+# mariadb -N -e "select count(*) as tables from information_schema.tables where table_schema=\"zabbix\""
+203
+### Lot 1.3 - serveur Zabbix, frontend nginx:8080, agent local (dav-virtualbox - 2026-12-17 11:18:41)
+# grep -E '^(DBName|DBUser|AlertScriptsPath|AllowUnsupportedDBVersions)=' /etc/zabbix/zabbix_server.conf; grep -c '^DBPassword=' /etc/zabbix/zabbix_server.conf
+DBName=zabbix
+DBUser=zabbix
+AllowUnsupportedDBVersions=1
+1
+# grep -E 'listen|server_name' /etc/zabbix/nginx.conf
+        listen          8080;
+        server_name     _;
+# systemctl restart zabbix-server zabbix-agent2 nginx php8.5-fpm.service && systemctl enable zabbix-server zabbix-agent2 nginx php8.5-fpm.service 2>&1 | tail -n 1
+Created symlink '/etc/systemd/system/multi-user.target.wants/zabbix-server.service' → '/usr/lib/systemd/system/zabbix-server.service'.
+# systemctl is-active zabbix-server zabbix-agent2 nginx mariadb
+active
+active
+active
+active
+# curl -s -o /dev/null -w "frontend http://192.168.56.10:8080/ -> %{http_code}\n" http://127.0.0.1:8080/
+frontend http://192.168.56.10:8080/ -> 200
+### Lot 1.4 + Lot 3 - mot de passe Admin, hôtes, items, déclencheurs, alertes, tableau de bord (API) (dav-virtualbox - 2026-12-17 11:19:21)
+# python3 /usr/local/share/tp4/zbx.py config
+mot de passe par defaut d'Admin remplace (nouveau mot de passe dans /root/zabbix-admin.txt , droits 600)
+hote 'Zabbix server' renomme en 'adm'
+hotes : adm 10084 | n1 10683 | n2 10684
+items : 7
+declencheurs : 6
+notification : media type 72 + action 'Oreade - alertes vers alerts.log'
+tableau de bord 'Oreade - Exploitation' cree ( 9 widgets )
+# zabbix_server -R config_cache_reload
+Runtime control command was forwarded successfully
+### Production tp4-install.txt (dav-virtualbox - 2026-12-17 12:48:45)
+# ss -lntp | grep -E ":(10050|10051|8080|3306) "
+LISTEN 0      511          0.0.0.0:8080       0.0.0.0:*    users:(("nginx",pid=14158,fd=5),("nginx",pid=14157,fd=5),("nginx",pid=14156,fd=5))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+LISTEN 0      4096         0.0.0.0:10051      0.0.0.0:*    users:(("zabbix_server",pid=14276,fd=10),("zabbix_server",pid=14275,fd=10),("zabbix_server",pid=14274,fd=10),("zabbix_server",pid=14273,fd=10),("zabbix_server",pid=14272,fd=10),("zabbix_server",pid=14271,fd=10),("zabbix_server",pid=14270,fd=10),("zabbix_server",pid=14269,fd=10),("zabbix_server",pid=14268,fd=10),("zabbix_server",pid=14267,fd=10),("zabbix_server",pid=14266,fd=10),("zabbix_server",pid=14264,fd=10),("zabbix_server",pid=14263,fd=10),("zabbix_server",pid=14262,fd=10),("zabbix_server",pid=14261,fd=10),("zabbix_server",pid=14260,fd=10),("zabbix_server",pid=14258,fd=10),("zabbix_server",pid=14256,fd=10),("zabbix_server",pid=14248,fd=10),("zabbix_server",pid=14247,fd=10),("zabbix_server",pid=14245,fd=10),("zabbix_server",pid=14244,fd=10),("zabbix_server",pid=14237,fd=10),("zabbix_server",pid=14236,fd=10),("zabbix_server",pid=14235,fd=10),("zabbix_server",pid=14233,fd=10),("zabbix_server",pid=14232,fd=10),("zabbix_server",pid=14231,fd=10),("zabbix_server",pid=14209,fd=10),("zabbix_server",pid=14207,fd=10),("zabbix_server",pid=14204,fd=10),("zabbix_server",pid=14198,fd=10),("zabbix_server",pid=14197,fd=10),("zabbix_server",pid=14196,fd=10),("zabbix_server",pid=14193,fd=10),("zabbix_server",pid=14191,fd=10),("zabbix_server",pid=14189,fd=10),("zabbix_server",pid=14188,fd=10),("zabbix_server",pid=14187,fd=10),("zabbix_server",pid=14186,fd=10),("zabbix_server",pid=14184,fd=10),("zabbix_server",pid=14183,fd=10),("zabbix_server",pid=14182,fd=10),("zabbix_server",pid=14181,fd=10),("zabbix_server",pid=14180,fd=10),("zabbix_server",pid=14179,fd=10),("zabbix_server",pid=14178,fd=10),("zabbix_server",pid=14177,fd=10),("zabbix_server",pid=14162,fd=10),("zabbix_server",pid=14161,fd=10),("zabbix_server",pid=14153,fd=10))
+LISTEN 0      80         127.0.0.1:3306       0.0.0.0:*    users:(("mariadbd",pid=10717,fd=28))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+LISTEN 0      4096            [::]:10051         [::]:*    users:(("zabbix_server",pid=14276,fd=11),("zabbix_server",pid=14275,fd=11),("zabbix_server",pid=14274,fd=11),("zabbix_server",pid=14273,fd=11),("zabbix_server",pid=14272,fd=11),("zabbix_server",pid=14271,fd=11),("zabbix_server",pid=14270,fd=11),("zabbix_server",pid=14269,fd=11),("zabbix_server",pid=14268,fd=11),("zabbix_server",pid=14267,fd=11),("zabbix_server",pid=14266,fd=11),("zabbix_server",pid=14264,fd=11),("zabbix_server",pid=14263,fd=11),("zabbix_server",pid=14262,fd=11),("zabbix_server",pid=14261,fd=11),("zabbix_server",pid=14260,fd=11),("zabbix_server",pid=14258,fd=11),("zabbix_server",pid=14256,fd=11),("zabbix_server",pid=14248,fd=11),("zabbix_server",pid=14247,fd=11),("zabbix_server",pid=14245,fd=11),("zabbix_server",pid=14244,fd=11),("zabbix_server",pid=14237,fd=11),("zabbix_server",pid=14236,fd=11),("zabbix_server",pid=14235,fd=11),("zabbix_server",pid=14233,fd=11),("zabbix_server",pid=14232,fd=11),("zabbix_server",pid=14231,fd=11),("zabbix_server",pid=14209,fd=11),("zabbix_server",pid=14207,fd=11),("zabbix_server",pid=14204,fd=11),("zabbix_server",pid=14198,fd=11),("zabbix_server",pid=14197,fd=11),("zabbix_server",pid=14196,fd=11),("zabbix_server",pid=14193,fd=11),("zabbix_server",pid=14191,fd=11),("zabbix_server",pid=14189,fd=11),("zabbix_server",pid=14188,fd=11),("zabbix_server",pid=14187,fd=11),("zabbix_server",pid=14186,fd=11),("zabbix_server",pid=14184,fd=11),("zabbix_server",pid=14183,fd=11),("zabbix_server",pid=14182,fd=11),("zabbix_server",pid=14181,fd=11),("zabbix_server",pid=14180,fd=11),("zabbix_server",pid=14179,fd=11),("zabbix_server",pid=14178,fd=11),("zabbix_server",pid=14177,fd=11),("zabbix_server",pid=14162,fd=11),("zabbix_server",pid=14161,fd=11),("zabbix_server",pid=14153,fd=11))
+LISTEN 0      4096               *:10050            *:*    users:(("zabbix_agent2",pid=14201,fd=8))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+# tail -n 12 /var/log/zabbix/zabbix_server.log
+ 14198:20261217:123443.550 item "adm:oreade.vip.version" became supported
+ 14161:20261217:123503.298 forced reloading of the service manager cache
+ 14162:20261217:123503.298 forced reloading of the configuration cache
+ 14161:20261217:123503.298 finished forced reloading of the service manager cache
+ 14162:20261217:123503.304 finished forced reloading of the configuration cache
+ 14272:20261217:123845.658 Zabbix agent item "cluster.nodes.online" on host "n2" failed: first network error, wait for 15 seconds
+ 14272:20261217:123901.497 Zabbix agent item "cluster.vip.local" on host "n2" failed: another network error, wait for 15 seconds
+ 14272:20261217:123916.496 Zabbix agent item "cluster.nodes.online" on host "n2" failed: another network error, wait for 15 seconds
+ 14272:20261217:123932.500 temporarily disabling Zabbix agent checks on host "n2": interface unavailable
+ 14272:20261217:124437.065 enabling Zabbix agent checks on host "n2": interface became available
+ 14186:20261217:124842.360 executing housekeeper
+ 14186:20261217:124842.381 housekeeper [deleted 29 hist/trends, 0 items/triggers, 0 events, 0 problems, 0 sessions, 0 alarms, 0 audit, 0 autoreg_host, 0 records, 0 sets in 0.017554 sec, idle for 1 hour(s)]
+# mariadb -N -e "select count(*) as tables_zabbix from information_schema.tables where table_schema=\"zabbix\""
+203

@@ -1,0 +1,4 @@
+f7e7912 Role monitoring : agent Zabbix 2 et sondes cluster sur n1 et n2 ; pipelining SSH
+bbcff05 Secret cluster chiffre
+ff983ff OreadeTrack 1.1 - rolling update
+accaba7 Role web Oreade - etat de reference v1.0

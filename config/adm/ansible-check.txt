@@ -1,0 +1,108 @@
+
+PLAY [Etat attendu des noeuds web Oreade] **************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [n1]
+ok: [n2]
+
+TASK [Collecter l'etat des services] *******************************************
+ok: [n1]
+ok: [n2]
+
+TASK [Appliquer le role web] ***************************************************
+included: web for n1, n2
+
+TASK [web : Installer les paquets du front web] ********************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Creer la racine web et le repertoire d'uploads] ********************
+ok: [n2] => (item=/var/www/oreade)
+ok: [n1] => (item=/var/www/oreade)
+ok: [n1] => (item=/var/www/oreade/uploads)
+ok: [n2] => (item=/var/www/oreade/uploads)
+
+TASK [web : Deposer la page applicative] ***************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Regler le nombre de connexions par worker nginx] *******************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Deposer la configuration du site] **********************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Activer le site Oreade] ********************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Desactiver le site par defaut] *************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Interdire le demarrage de nginx par systemd (le cluster en a la charge)] ***
+ok: [n2]
+ok: [n1]
+
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+skipping: [n1]
+skipping: [n2]
+
+PLAY [Supervision des noeuds du cluster (agent Zabbix)] ************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [n1]
+ok: [n2]
+
+TASK [monitoring : Telecharger le paquet du depot Zabbix 7.0 LTS] **************
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /home/oreade/oreade-infra/roles/monitoring/defaults/main.yml:2:21
+
+1 zabbix_server_ip: 192.168.56.10
+2 zabbix_release_url: "https://repo.zabbix.com/zabbix/7.0/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_7.0...
+                      ^ column 21
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+changed: [n1]
+changed: [n2]
+
+TASK [monitoring : Installer le depot Zabbix 7.0 LTS] **************************
+ok: [n1]
+ok: [n2]
+
+TASK [monitoring : Rafraichir le cache apt apres ajout du depot] ***************
+skipping: [n1]
+skipping: [n2]
+
+TASK [monitoring : Installer l'agent Zabbix 2] *********************************
+ok: [n2]
+ok: [n1]
+
+TASK [monitoring : Autoriser l'agent a lire l'etat du cluster (groupe haclient)] ***
+ok: [n1]
+ok: [n2]
+
+TASK [monitoring : Declarer le serveur Zabbix et le nom d'hote de l'agent] *****
+ok: [n2] => (item={'key': 'Server', 'value': '192.168.56.10'})
+ok: [n1] => (item={'key': 'Server', 'value': '192.168.56.10'})
+ok: [n1] => (item={'key': 'ServerActive', 'value': '192.168.56.10'})
+ok: [n2] => (item={'key': 'ServerActive', 'value': '192.168.56.10'})
+ok: [n1] => (item={'key': 'Hostname', 'value': 'n1'})
+ok: [n2] => (item={'key': 'Hostname', 'value': 'n2'})
+
+TASK [monitoring : Deposer les sondes du cluster (UserParameter)] **************
+ok: [n1]
+ok: [n2]
+
+TASK [monitoring : Agent actif et lance au demarrage (contrairement a nginx, il doit tourner partout)] ***
+ok: [n1]
+ok: [n2]
+
+PLAY RECAP *********************************************************************
+n1                         : ok=19   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+n2                         : ok=19   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+

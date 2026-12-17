@@ -1,0 +1,18 @@
+### Lot 2 - les quatre sondes interrogées depuis adm (zabbix_get) (dav-virtualbox - 2026-12-17 12:21:16)
+# zabbix_get -s 192.168.56.11 -k cluster.nodes.online
+2
+# zabbix_get -s 192.168.56.11 -k cluster.vip.local
+0
+# zabbix_get -s 192.168.56.12 -k cluster.nodes.online
+2
+# zabbix_get -s 192.168.56.12 -k cluster.vip.local
+1
+# for k in oreade.vip.http oreade.vip.servedby oreade.vip.version; do printf '%-20s ' $k; zabbix_get -s 127.0.0.1 -k $k; done
+oreade.vip.http      000
+oreade.vip.servedby  
+oreade.vip.version   
+oreade@adm:~/oreade-infra$ git log --oneline
+f7e7912 Role monitoring : agent Zabbix 2 et sondes cluster sur n1 et n2 ; pipelining SSH
+bbcff05 Secret cluster chiffre
+ff983ff OreadeTrack 1.1 - rolling update
+accaba7 Role web Oreade - etat de reference v1.0
