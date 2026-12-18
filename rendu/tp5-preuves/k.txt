@@ -1,0 +1,4 @@
+### --check : quelle tache se dit 'changed' alors que tout est conforme ? (dav-virtualbox - 2026-12-18 11:09:41)
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml --check -l n1 | grep -B2 -A1 'changed:'
+TASK [monitoring : Telecharger le paquet du depot Zabbix 7.0 LTS] **************
+changed: [n1]

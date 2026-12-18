@@ -1,0 +1,21 @@
+### ORE-2041 - correction par le code (site.yml) et verification (dav-virtualbox - 2026-12-18 10:52:51)
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml --limit web --diff | grep -E '^(TASK \[web : Deposer la page|---|\+\+\+|[-+] *"mode|changed:)|PLAY RECAP|ok=' 
+TASK [web : Deposer la page applicative] ***************************************
+--- before
++++ after
+-    "mode": "0000",
++    "mode": "0644",
+changed: [n2]
+--- before
++++ after
+-    "mode": "0000",
++    "mode": "0644",
+changed: [n1]
+PLAY RECAP *********************************************************************
+n1                         : ok=20   changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+n2                         : ok=20   changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+# curl -s -m 3 -o /dev/null -w 'GET /        -> %{http_code}\n' http://192.168.56.100/
+GET /        -> 200
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml --check | grep -E 'ok='
+n1                         : ok=19   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+n2                         : ok=19   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   

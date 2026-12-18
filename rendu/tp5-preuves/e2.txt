@@ -1,0 +1,19 @@
+### ORE-2042 - journaux et cause (dav-virtualbox - 2026-12-18 10:59:35)
+oreade@adm:~/oreade-infra$ ansible n2 -b -m shell -a 'journalctl -u corosync --since -15min --no-pager | tail -n 8 | cut -c1-150'
+n2 | CHANGED | rc=0 >>
+déc. 18 10:58:28 n2 corosync[917]:   [MAIN  ] Completed service synchronization, ready to provide service.
+déc. 18 10:58:43 n2 corosync[917]:   [MAIN  ] Corosync main process was not scheduled (@1797587923012) for 3793.3804 ms (threshold is 2400.0000 ms). C
+déc. 18 10:58:43 n2 corosync[917]:   [TOTEM ] Token has not been received in 3431 ms
+déc. 18 10:58:43 n2 corosync[917]:   [TOTEM ] A processor failed, forming new configuration: token timed out (3000ms), waiting 3600ms for consensus.
+déc. 18 10:58:43 n2 corosync[917]:   [QUORUM] Sync members[1]: 2
+déc. 18 10:58:43 n2 corosync[917]:   [TOTEM ] A new membership (2.109) was formed. Members
+déc. 18 10:58:43 n2 corosync[917]:   [QUORUM] Members[1]: 2
+déc. 18 10:58:43 n2 corosync[917]:   [MAIN  ] Completed service synchronization, ready to provide service.
+oreade@adm:~/oreade-infra$ ansible n2 -b -m shell -a 'nft list ruleset | grep -B3 -A2 5405'
+n2 | CHANGED | rc=0 >>
+table inet panne {
+	chain entree {
+		type filter hook input priority filter - 10; policy accept;
+		ip saddr 192.168.56.11 udp dport 5405-5412 drop
+	}
+}

@@ -1,0 +1,32 @@
+### ORE-2043 - correction par le code Ansible, puis --check propre (dav-virtualbox - 2026-12-18 11:06:47)
+# date '+%T correction'
+11:06:47 correction
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml --limit web | grep -E 'changed:|RUNNING HANDLER|ok='
+changed: [n1]
+changed: [n2]
+RUNNING HANDLER [web : Recharger nginx] ****************************************
+changed: [n2]
+n1                         : ok=20   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+n2                         : ok=21   changed=2    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+# for i in 1 2 3 4 5 6 7 8; do curl -s -m 3 -o /dev/null -w '%{http_code} ' -H 'Connection: close' http://192.168.56.100/; done; echo
+200 200 200 200 200 200 200 200 
+# for i in 1 2 3 4 5 6 7 8; do curl -s -m 3 -o /dev/null -w '%{http_code} ' -H 'Connection: close' http://192.168.56.100/; done; echo
+200 200 200 200 200 200 200 200 
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml --check | grep -E 'ok='
+n1                         : ok=19   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+n2                         : ok=19   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+# python3 /usr/local/share/tp4/zbx.py etat | grep -v -E 'OK +\]' ; tail -n 4 /var/log/zabbix/alerts.log | cut -c1-150
+adm  127.0.0.1       agent : ZBX vert
+n1   192.168.56.11   agent : ZBX vert
+n2   192.168.56.12   agent : ZBX vert
+  adm  oreade.vip.http        = 200
+  adm  oreade.vip.servedby    = n2
+  adm  oreade.vip.version     = 1.1
+  n1   cluster.nodes.online   = 2
+  n1   cluster.vip.local      = 0
+  n2   cluster.nodes.online   = 2
+  n2   cluster.vip.local      = 1
+2026-12-18 11:00:45 | alerts.log | RESOLU : OreadeTrack : split-brain suspecte | hote=n1 resolu=2026.12.18 11:00:44 duree=3m 29s
+2026-12-18 11:00:46 | alerts.log | RESOLU : OreadeTrack : cluster degrade (moins de 2 noeuds en ligne) | hote=n1 resolu=2026.12.18 11:00:46 duree=3m 3
+2026-12-18 11:05:21 | alerts.log | PROBLEME High : OreadeTrack : page d'accueil en erreur (sonde /health toujours OK ?) | hote=adm debut=2026.12.18 11
+2026-12-18 11:07:21 | alerts.log | RESOLU : OreadeTrack : page d'accueil en erreur (sonde /health toujours OK ?) | hote=adm resolu=2026.12.18 11:07:21

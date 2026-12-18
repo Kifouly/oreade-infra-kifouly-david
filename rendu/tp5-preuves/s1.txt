@@ -1,0 +1,7 @@
+### ORE-2041 - action corrective : sonde sur la page d'accueil (dav-virtualbox - 2026-12-18 10:55:56)
+# echo 'UserParameter=oreade.vip.home,/usr/bin/curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://192.168.56.100/ || true' >> /etc/zabbix/zabbix_agent2.d/oreade-vip.conf; systemctl restart zabbix-agent2; sleep 3
+# zabbix_get -s 127.0.0.1 -k oreade.vip.home; echo
+200
+
+# python3 /usr/local/share/tp5/zbx5.py accueil
+item oreade.vip.home + declencheur 25247 crees (action 'Oreade - alertes vers alerts.log' : nom contient OreadeTrack)

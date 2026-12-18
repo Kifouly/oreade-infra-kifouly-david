@@ -1,0 +1,37 @@
+### ORE-2042 - verification : une seule VIP, cluster a 2 (dav-virtualbox - 2026-12-18 11:01:06)
+oreade@adm:~/oreade-infra$ ansible n1 -b -a 'pcs resource cleanup oreade_web' | tail -n 1
+Cleaned up oreade_nginx on n1
+# sleep 20
+oreade@adm:~/oreade-infra$ ansible cluster -b -a 'ip -4 -br addr show enp0s8'
+n2 | CHANGED | rc=0 >>
+enp0s8           UP             192.168.56.12/24 192.168.56.100/24 
+n1 | CHANGED | rc=0 >>
+enp0s8           UP             192.168.56.11/24 
+# for i in 1 2 3 4 5 6; do curl -s -m 3 -D - -o /dev/null http://192.168.56.100/health | grep -i served; done | sort | uniq -c
+      6 X-Served-By: n2
+oreade@adm:~/oreade-infra$ ansible n1 -b -m shell -a 'pcs status | sed -n "/Node List/,/Daemon/p"'
+n1 | CHANGED | rc=0 >>
+Node List:
+  * Online: [ n1 n2 ]
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n2
+    * oreade_nginx	(systemd:nginx):	 Started n2
+Daemon Status:
+# python3 /usr/local/share/tp4/zbx.py etat | grep -v -E 'OK +\]' ; tail -n 6 /var/log/zabbix/alerts.log | cut -c1-150
+adm  127.0.0.1       agent : ZBX vert
+n1   192.168.56.11   agent : ZBX vert
+n2   192.168.56.12   agent : ZBX vert
+  adm  oreade.vip.http        = 200
+  adm  oreade.vip.servedby    = n2
+  adm  oreade.vip.version     = 1.1
+  n1   cluster.nodes.online   = 2
+  n1   cluster.vip.local      = 0
+  n2   cluster.nodes.online   = 2
+  n2   cluster.vip.local      = 1
+2026-12-18 09:58:34 | alerts.log | RESOLU : OreadeTrack : supervision aveugle sur n1 (aucune donnee depuis 3 min) | hote=n1 resolu=2026.12.18 09:58:23
+2026-12-18 09:58:34 | alerts.log | RESOLU : OreadeTrack : supervision aveugle sur n2 (aucune donnee depuis 3 min) | hote=n2 resolu=2026.12.18 09:58:25
+2026-12-18 10:57:13 | alerts.log | PROBLEME Average : OreadeTrack : cluster degrade (moins de 2 noeuds en ligne) | hote=n1 debut=2026.12.18 10:57:13 v
+2026-12-18 10:57:15 | alerts.log | PROBLEME Disaster : OreadeTrack : split-brain suspecte | hote=n1 debut=2026.12.18 10:57:15 valeur=1
+2026-12-18 11:00:45 | alerts.log | RESOLU : OreadeTrack : split-brain suspecte | hote=n1 resolu=2026.12.18 11:00:44 duree=3m 29s
+2026-12-18 11:00:46 | alerts.log | RESOLU : OreadeTrack : cluster degrade (moins de 2 noeuds en ligne) | hote=n1 resolu=2026.12.18 11:00:46 duree=3m 3

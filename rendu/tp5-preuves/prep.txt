@@ -1,0 +1,29 @@
+### Avant la premiere panne : outils de diagnostic et etat initial (dav-virtualbox - 2026-12-18 10:48:52)
+# DEBIAN_FRONTEND=noninteractive apt-get -y -qq install tcpdump nftables iputils-arping | tail -n 2
+oreade@adm:~/oreade-infra$ ansible web -b -m apt -a 'name=tcpdump,nftables,iputils-arping state=present' | grep -E 'SUCCESS|CHANGED|FAILED'
+n1 | SUCCESS => {
+n2 | SUCCESS => {
+oreade@adm:~/oreade-infra$ ansible n1 -b -a 'pcs status' | sed -n '/Node List/,/Daemon/p'
+Node List:
+  * Online: [ n1 n2 ]
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+Daemon Status:
+# curl -s -m 3 http://192.168.56.100/health; zabbix_get -s 192.168.56.11 -k cluster.nodes.online
+ok
+2
+# python3 /usr/local/share/tp4/zbx.py etat | grep -v -E 'OK +\]' ; tail -n 2 /var/log/zabbix/alerts.log | cut -c1-150
+adm  127.0.0.1       agent : ZBX vert
+n1   192.168.56.11   agent : ZBX vert
+n2   192.168.56.12   agent : ZBX vert
+  adm  oreade.vip.http        = 200
+  adm  oreade.vip.servedby    = n1
+  adm  oreade.vip.version     = 1.1
+  n1   cluster.nodes.online   = 2
+  n1   cluster.vip.local      = 1
+  n2   cluster.nodes.online   = 2
+  n2   cluster.vip.local      = 0
+2026-12-18 09:58:34 | alerts.log | RESOLU : OreadeTrack : supervision aveugle sur n1 (aucune donnee depuis 3 min) | hote=n1 resolu=2026.12.18 09:58:23
+2026-12-18 09:58:34 | alerts.log | RESOLU : OreadeTrack : supervision aveugle sur n2 (aucune donnee depuis 3 min) | hote=n2 resolu=2026.12.18 09:58:25

@@ -1,0 +1,15 @@
+### ORE-2042 - correction sans redemarrage : retrait de la regle, reunification (dav-virtualbox - 2026-12-18 11:00:17)
+# date '+%T correction'
+11:00:17 correction
+oreade@adm:~/oreade-infra$ ansible n2 -b -a 'nft delete table inet panne'
+n2 | CHANGED | rc=0 >>
+# sleep 45
+oreade@adm:~/oreade-infra$ ansible n1 -b -m shell -a 'pcs status | sed -n "/Node List/,/Daemon/p"'
+n1 | CHANGED | rc=0 >>
+Node List:
+  * Online: [ n1 n2 ]
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n2
+    * oreade_nginx	(systemd:nginx):	 Started n2
+Daemon Status:

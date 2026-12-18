@@ -1,0 +1,19 @@
+### Role monitoring : --check sans faux 'changed' (garde stat devant get_url) (dav-virtualbox - 2026-12-18 11:13:27)
+oreade@adm:~/oreade-infra$ git diff --stat; git diff roles/monitoring/tasks/main.yml | grep -E '^[-+][^-+]'
+ roles/monitoring/tasks/main.yml | 8 ++++++++
+ 1 file changed, 8 insertions(+)
++  ansible.builtin.stat:
++    path: /root/zabbix-release-7.0.deb
++  register: zabbix_release_deb
++# get_url se declare "changed" en --check meme quand le fichier est la (ORE-2043) :
++# on ne telecharge que s'il manque, pour que --check reste muet sur un noeud conforme.
++  when: not zabbix_release_deb.stat.exists
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml | grep -E 'ok='
+n1                         : ok=20   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+n2                         : ok=20   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml --check | grep -E 'ok='
+n1                         : ok=19   changed=0    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0   
+n2                         : ok=19   changed=0    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0   
+oreade@adm:~/oreade-infra$ git add roles/monitoring && git commit -qm 'monitoring : get_url seulement si le paquet manque (--check propre)'; git log --oneline | head -n 2
+1ee6c00 monitoring : get_url seulement si le paquet manque (--check propre)
+d765713 Projet J4 : supervision Zabbix, controle nodata, runbook, rendu

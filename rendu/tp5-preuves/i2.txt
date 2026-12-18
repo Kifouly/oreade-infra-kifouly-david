@@ -1,0 +1,7 @@
+### ORE-2042 - injection (par nous) : n2 n'entend plus Corosync de n1 (dav-virtualbox - 2026-12-18 10:56:46)
+# date '+%T debut ORE-2042'
+10:56:46 debut ORE-2042
+oreade@adm:~/oreade-infra$ ansible n2 -b -m script -a /usr/local/share/tp5/nft-panne.sh | grep -v -E '^ *["{}]|stdout_lines|rc|changed' | head -n 12
+n2 | CHANGED => {
+    ],
+    ]

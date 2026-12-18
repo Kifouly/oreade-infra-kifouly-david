@@ -1,0 +1,44 @@
+### ORE-2041 - constat, perimetre, bissection (dav-virtualbox - 2026-12-18 10:51:35)
+# curl -s -m 3 -o /dev/null -w 'GET /        -> %{http_code}\n' http://192.168.56.100/; curl -s -m 3 -w 'GET /health  -> %{http_code}\n' -o /dev/null http://192.168.56.100/health
+GET /        -> 403
+GET /health  -> 200
+# python3 /usr/local/share/tp4/zbx.py etat | grep -v -E 'OK +\]' ; tail -n 3 /var/log/zabbix/alerts.log | cut -c1-150
+adm  127.0.0.1       agent : ZBX vert
+n1   192.168.56.11   agent : ZBX vert
+n2   192.168.56.12   agent : ZBX vert
+  adm  oreade.vip.http        = 200
+  adm  oreade.vip.servedby    = n1
+  adm  oreade.vip.version     = 1.1
+  n1   cluster.nodes.online   = 2
+  n1   cluster.vip.local      = 1
+  n2   cluster.nodes.online   = 2
+  n2   cluster.vip.local      = 0
+2026-12-18 09:58:34 | alerts.log | RESOLU : OreadeTrack : supervision aveugle sur adm (aucune donnee depuis 3 min) | hote=adm resolu=2026.12.18 09:58:
+2026-12-18 09:58:34 | alerts.log | RESOLU : OreadeTrack : supervision aveugle sur n1 (aucune donnee depuis 3 min) | hote=n1 resolu=2026.12.18 09:58:23
+2026-12-18 09:58:34 | alerts.log | RESOLU : OreadeTrack : supervision aveugle sur n2 (aucune donnee depuis 3 min) | hote=n2 resolu=2026.12.18 09:58:25
+oreade@adm:~/oreade-infra$ ansible n1 -b -a 'pcs status resources'
+n1 | CHANGED | rc=0 >>
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+oreade@adm:~/oreade-infra$ ansible web -a "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/"
+[ERROR]: Task failed: Module failed: non-zero return code
+{'action': 'command', 'args': {'_raw_params': "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/"}, [...]
+n2 | FAILED | rc=7 >>
+000non-zero return code
+n1 | CHANGED | rc=0 >>
+403
+oreade@adm:~/oreade-infra$ ansible web -b -a 'tail -n 2 /var/log/nginx/error.log'
+n1 | CHANGED | rc=0 >>
+2026/12/18 10:51:35 [error] 72798#72798: *1133 open() "/var/www/oreade/index.html" failed (13: Permission denied), client: 192.168.56.10, server: _, request: "GET / HTTP/1.1", host: "192.168.56.100"
+2026/12/18 10:51:38 [error] 72798#72798: *1135 open() "/var/www/oreade/index.html" failed (13: Permission denied), client: 127.0.0.1, server: _, request: "GET / HTTP/1.1", host: "127.0.0.1"
+n2 | CHANGED | rc=0 >>
+oreade@adm:~/oreade-infra$ ansible web -a 'ls -l /var/www/oreade/'
+n2 | CHANGED | rc=0 >>
+total 8
+---------- 1 root root  184 Dec 16 10:48 index.html
+drwxr-xr-x 2 root root 4096 Dec 14 16:41 uploads
+n1 | CHANGED | rc=0 >>
+total 8
+---------- 1 root root  184 Dec 16 10:48 index.html
+drwxr-xr-x 2 root root 4096 Dec 14 14:36 uploads

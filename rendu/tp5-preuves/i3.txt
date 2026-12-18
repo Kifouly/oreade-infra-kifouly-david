@@ -1,0 +1,10 @@
+### ORE-2043 - injection (par nous) : modification manuelle de nginx, hors Ansible (dav-virtualbox - 2026-12-18 11:02:57)
+# date '+%T debut ORE-2043'
+11:02:57 debut ORE-2043
+oreade@adm:~/oreade-infra$ ansible web -b -m script -a /usr/local/share/tp5/derive.sh | grep -E 'CHANGED|SUCCESS|FAILED|successful'
+n1 | CHANGED => {
+    "stdout": "nginx: configuration file /etc/nginx/nginx.conf test is successful\r\n",
+        "nginx: configuration file /etc/nginx/nginx.conf test is successful"
+n2 | CHANGED => {
+    "stdout": "nginx: configuration file /etc/nginx/nginx.conf test is successful\r\n",
+        "nginx: configuration file /etc/nginx/nginx.conf test is successful"

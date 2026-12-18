@@ -1,0 +1,6 @@
+### ORE-2041 - injection (par nous) : page d'accueil illisible sur n1 et n2 (dav-virtualbox - 2026-12-18 10:50:18)
+# date '+%T debut ORE-2041'
+10:50:18 debut ORE-2041
+oreade@adm:~/oreade-infra$ ansible web -b -m file -a 'path=/var/www/oreade/index.html mode=0000' | grep -E 'CHANGED|SUCCESS|FAILED'
+n1 | CHANGED => {
+n2 | CHANGED => {

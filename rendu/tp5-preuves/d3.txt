@@ -1,0 +1,47 @@
+### ORE-2043 - constat, perimetre, bissection (dav-virtualbox - 2026-12-18 11:04:08)
+# for i in 1 2 3 4 5 6 7 8; do curl -s -m 3 -o /dev/null -w '%{http_code} ' -H 'Connection: close' http://192.168.56.100/; done; echo
+200 200 503 200 200 503 503 200 
+# for i in 1 2 3 4 5 6 7 8; do curl -s -m 3 -o /dev/null -w '%{http_code} ' -H 'Connection: close' http://192.168.56.100/; done; echo
+200 200 200 200 200 503 200 200 
+# python3 /usr/local/share/tp4/zbx.py etat | grep -v -E 'OK +\]' ; tail -n 4 /var/log/zabbix/alerts.log | cut -c1-150
+adm  127.0.0.1       agent : ZBX vert
+n1   192.168.56.11   agent : ZBX vert
+n2   192.168.56.12   agent : ZBX vert
+  adm  oreade.vip.http        = 200
+  adm  oreade.vip.servedby    = n2
+  adm  oreade.vip.version     = 1.1
+  n1   cluster.nodes.online   = 2
+  n1   cluster.vip.local      = 0
+  n2   cluster.nodes.online   = 2
+  n2   cluster.vip.local      = 1
+2026-12-18 10:57:13 | alerts.log | PROBLEME Average : OreadeTrack : cluster degrade (moins de 2 noeuds en ligne) | hote=n1 debut=2026.12.18 10:57:13 v
+2026-12-18 10:57:15 | alerts.log | PROBLEME Disaster : OreadeTrack : split-brain suspecte | hote=n1 debut=2026.12.18 10:57:15 valeur=1
+2026-12-18 11:00:45 | alerts.log | RESOLU : OreadeTrack : split-brain suspecte | hote=n1 resolu=2026.12.18 11:00:44 duree=3m 29s
+2026-12-18 11:00:46 | alerts.log | RESOLU : OreadeTrack : cluster degrade (moins de 2 noeuds en ligne) | hote=n1 resolu=2026.12.18 11:00:46 duree=3m 3
+oreade@adm:~/oreade-infra$ ansible web -a "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/health"
+n2 | CHANGED | rc=0 >>
+503
+[ERROR]: Task failed: Module failed: non-zero return code
+{'action': 'command', 'args': {'_raw_params': "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/health"}, [...]
+n1 | FAILED | rc=7 >>
+000non-zero return code
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml --limit web --check --diff | grep -E '^[-+][^-+]|changed:|ok=' | head -n 20
+-split_clients "${request_id}" $oreade_maintenance {
+-    50%  "1";
+-    *    "";
+-}
+-    # essai mode maintenance (a retirer)
+-    if ($oreade_maintenance) { return 503; }
+changed: [n1]
+-split_clients "${request_id}" $oreade_maintenance {
+-    50%  "1";
+-    *    "";
+-}
+-    # essai mode maintenance (a retirer)
+-    if ($oreade_maintenance) { return 503; }
+changed: [n2]
+changed: [n2]
+changed: [n2]
+changed: [n1]
+n1                         : ok=19   changed=2    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0   
+n2                         : ok=20   changed=3    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
