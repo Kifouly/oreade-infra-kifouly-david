@@ -1,8 +1,16 @@
+- name: Verifier si le paquet du depot Zabbix est deja telecharge
+  ansible.builtin.stat:
+    path: /root/zabbix-release-7.0.deb
+  register: zabbix_release_deb
+
+# get_url se declare "changed" en --check meme quand le fichier est la (ORE-2043) :
+# on ne telecharge que s'il manque, pour que --check reste muet sur un noeud conforme.
 - name: Telecharger le paquet du depot Zabbix 7.0 LTS
   ansible.builtin.get_url:
     url: "{{ zabbix_release_url }}"
     dest: /root/zabbix-release-7.0.deb
     mode: "0644"
+  when: not zabbix_release_deb.stat.exists
 
 - name: Installer le depot Zabbix 7.0 LTS
   ansible.builtin.apt:
